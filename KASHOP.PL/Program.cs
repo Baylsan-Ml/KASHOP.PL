@@ -1,24 +1,8 @@
-
-using KASHOP.BLL;
-using KASHOP.BLL.Common;
 using KASHOP.BLL.Mapping;
-using KASHOP.BLL.Services;
-using KASHOP.DAL.Data;
-using KASHOP.DAL.Models;
-using KASHOP.DAL.Repository;
 using KASHOP.PL.Extentions;
-using KASHOP.PL.Utils;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.AspNetCore.Localization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-using System.Globalization;
-using System.Text;
 using System.Text.Json.Serialization;
-using IEmailSender = KASHOP.BLL.Common.IEmailSender;
+
 
 namespace KASHOP.PL
 {
@@ -35,9 +19,17 @@ namespace KASHOP.PL
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
 
+            
+
             var app = builder.Build();
             app.UseExceptionHandler();
             app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
+
+            app.UseStaticFiles();
+            app.UseHttpsRedirection();
+
+            app.UseAuthentication();
+            app.UseAuthorization();
 
             MapsterConfig.MapsterConfigRegister();
             // Configure the HTTP request pipeline.
@@ -45,11 +37,6 @@ namespace KASHOP.PL
             {
                 app.MapOpenApi();
             }
-
-            app.UseStaticFiles();
-            app.UseHttpsRedirection();
-
-            app.UseAuthorization();
 
             await app.SeedDatabaseAsync();
 

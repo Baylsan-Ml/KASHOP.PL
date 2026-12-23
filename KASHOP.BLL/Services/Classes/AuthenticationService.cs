@@ -3,6 +3,7 @@ using KASHOP.BLL.Services.Interfaces;
 using KASHOP.DAL.DTO;
 using KASHOP.DAL.Models;
 using Mapster;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Configuration;
@@ -22,13 +23,15 @@ namespace KASHOP.BLL.Services.Classes
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IEmailSender _emailSender;
         private readonly IConfiguration _config;
+        private readonly IDataProtector _protection;
 
         public AuthenticationService(UserManager<ApplicationUser> userManager, IEmailSender emailSender,
-            IConfiguration config)
+            IConfiguration config, IDataProtectionProvider protectionProvider)
         {
             _userManager = userManager;
             _emailSender = emailSender;
             _config = config;
+            _protection = protectionProvider.CreateProtector("KAShop.Security");
         }
 
         
@@ -151,9 +154,13 @@ namespace KASHOP.BLL.Services.Classes
             expires: DateTime.UtcNow.AddDays(20),
             signingCredentials: creds
         );
-             
+            var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+
+            var protectedToken = _protection.Protect(tokenString);
+
             Console.WriteLine("Token generated successfully.");
-            return new JwtSecurityTokenHandler().WriteToken(token);
-    }
+
+            return protectedToken;
+        }
     }
 }

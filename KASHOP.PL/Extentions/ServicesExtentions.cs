@@ -21,10 +21,14 @@ namespace KASHOP.PL.Extentions
             Services.AddLocalizationServices();
             //Identitiy Extention Method to add identity services and configuration
             Services.AddIdentityServices();
+
+            // Data Protection
+            Services.AddDataProtection();
             //JWT Extention Method to add jwt auth services and configuration
             Services.AddJwtAuthenticationServices(Configuration);
             //builder.Services.AddScoped<TokenService>();
 
+            // Business Services
             Services.AddBusinessServices(Configuration);
 
             Services.AddProblemDetails();

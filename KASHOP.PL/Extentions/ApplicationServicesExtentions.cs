@@ -9,6 +9,7 @@ using FileService = KASHOP.BLL.Services.Classes.FileService;
 using ProductService = KASHOP.BLL.Services.Classes.ProductService;
 using OrderService = KASHOP.BLL.Services.Classes.OrderService;
 
+
 namespace KASHOP.PL.Extentions
 {
     public static class ApplicationServicesExtentions
@@ -31,6 +32,8 @@ namespace KASHOP.PL.Extentions
 
             Services.Configure<StripeSettings>(Configuration.GetSection("Stripe"));
             StripeConfiguration.ApiKey = Configuration["Stripe:SecretKey"];
+
+            
 
             Services.AddProblemDetails();
             return Services;
