@@ -22,6 +22,7 @@ namespace KASHOP.DAL.Data
         public DbSet<Item> Items { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         private readonly IHttpContextAccessor _httpContextAccessor;
 

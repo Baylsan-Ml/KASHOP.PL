@@ -11,6 +11,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
+using System.Security.Cryptography;
 
 namespace KASHOP.BLL.Services.Classes
 {
@@ -45,7 +46,7 @@ namespace KASHOP.BLL.Services.Classes
             issuer: _config["ApiSettings:issuer"],
             audience: _config["ApiSettings:audience"],
             claims: userClaims,
-            expires: DateTime.UtcNow.AddDays(20),
+            expires: DateTime.UtcNow.AddMinutes(double.Parse(_config["ApiSettings:DurationInMinutes"])),
             signingCredentials: creds
         );
             var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
@@ -55,6 +56,27 @@ namespace KASHOP.BLL.Services.Classes
             Console.WriteLine("Token generated successfully.");
 
             return protectedToken;
+        }
+
+        //Generating refresh tokens 
+        public string GenerateRefreshToken()
+        {
+            var random = new Random();
+            var randomByes = RandomNumberGenerator.GetBytes(64);
+
+            return Convert.ToBase64String(randomByes);
+        }
+
+        //hashing the refresh tokens and storing in database
+        public string HashToken(string token)
+        {
+            //converting the token string into bytes
+            var tokenByes = Encoding.UTF8.GetBytes(token);
+            //hashing byes
+            var hashByes = SHA256.HashData(tokenByes);
+            //converting the hashed byes into hashed string to store
+            return Convert.ToHexString(hashByes);
+
         }
     }
 }

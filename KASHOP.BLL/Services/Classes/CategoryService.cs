@@ -25,7 +25,7 @@ namespace KASHOP.BLL.Services.Classes
         {
                 var category = request.Adapt<Category>();
                 await _unitOfWork.CategoryRepository.CreateAsync(category);
-            await _unitOfWork.CompleteAsync();
+                await _unitOfWork.CompleteAsync();
                 return new Result<CategoryResponse>
                 {
                     Success = true,

@@ -23,5 +23,7 @@ namespace KASHOP.DAL.DTO
         {return new Result<T> { Success = false, Message = Message};}
         public static Result<T> Fail(string Message, List<string> errors)
         { return new Result<T> { Success = false, Message = Message, Errors = errors }; }
+
+       
     }
 }

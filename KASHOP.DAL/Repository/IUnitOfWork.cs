@@ -13,7 +13,8 @@ namespace KASHOP.DAL.Repository
         IProductRepository ProductRepository { get; }
         ICartRepository CartRepository { get; }
         IOrderRepository OrderRepository { get; }
-        Task<int> CompleteAsync();
+        IRefreshTokenRepository RefreshTokenRepository { get; }
+        Task<int> CompleteAsync(CancellationToken cancellationToken = default);
 
     }
 }

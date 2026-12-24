@@ -1,7 +1,9 @@
-﻿using KASHOP.BLL.Common;
+﻿using Azure.Core;
+using KASHOP.BLL.Common;
 using KASHOP.BLL.Services.Interfaces;
 using KASHOP.DAL.DTO;
 using KASHOP.DAL.Models;
+using KASHOP.DAL.Repository;
 using Mapster;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -24,14 +26,19 @@ namespace KASHOP.BLL.Services.Classes
         private readonly IEmailSender _emailSender;
         private readonly IConfiguration _config;
         private readonly IDataProtector _protection;
+        private readonly ITokenService _tokenService;
+        private readonly IUnitOfWork _unitOfWork;
 
         public AuthenticationService(UserManager<ApplicationUser> userManager, IEmailSender emailSender,
-            IConfiguration config, IDataProtectionProvider protectionProvider)
+            IConfiguration config, IDataProtectionProvider protectionProvider, ITokenService tokenService,
+            IUnitOfWork unitOfWork)
         {
             _userManager = userManager;
             _emailSender = emailSender;
             _config = config;
             _protection = protectionProvider.CreateProtector("KAShop.Security");
+            _tokenService = tokenService;
+            _unitOfWork = unitOfWork;
         }
 
         
@@ -91,12 +98,12 @@ namespace KASHOP.BLL.Services.Classes
                 }; 
         }
 
-        public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request)
+        public async Task<Result<AuthTokens>> LoginAsync(LoginRequest request)
         {
                 var user = await _userManager.FindByEmailAsync(request.Email);
                 if (user is null)
                 {
-                    return new Result<LoginResponse>
+                    return new Result<AuthTokens>
                     {
                         Success = false,
                         Message = "Invalid Email",
@@ -104,7 +111,7 @@ namespace KASHOP.BLL.Services.Classes
                 }
                 if (!await _userManager.IsEmailConfirmedAsync(user))
                 {
-                    return new Result<LoginResponse>
+                    return new Result<AuthTokens>
                     {
                         Success = false,
                         Message = "Email not confirmed",
@@ -113,54 +120,74 @@ namespace KASHOP.BLL.Services.Classes
                 var result = await _userManager.CheckPasswordAsync(user, request.Password);
                 if (!result)
                 {
-                    return new Result<LoginResponse>
+                    return new Result<AuthTokens>
                     {
                         Success = false,
                         Message = "Invalid Password",
                         Data = null
                     };
                 }
-                return new Result<LoginResponse>
-                {
-                    Success = true,
-                    Message = "Login Successful",
-                    Data = new LoginResponse
-                    {
-                        AccessToken = await GenerateJWT(user)
-                    },
-                };
-            
-        }
 
-        private async Task<string> GenerateJWT(ApplicationUser user)
-        {
-            var roles= await _userManager.GetRolesAsync(user);
-            var userClaims = new List<Claim>()
+            var AccessToken = await _tokenService.GenerateJWT(user);
+            var RefreshToken = _tokenService.GenerateRefreshToken();
+            var expiresAt = DateTime.UtcNow.AddDays(int.Parse(_config["ApiSettings: RefreshTokenDays"]));
+
+            await _unitOfWork.RefreshTokenRepository.CreateAsync(new RefreshToken
             {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role,string.Join(",", roles))
-            };
-            // Continue with JWT generation logic
-            var securitykey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["ApiSettings:SecretKey"]));
+                TokenHash = _tokenService.HashToken(RefreshToken),
+                ExpiresAt = expiresAt,
+                UserId = user.Id,
+            });
 
-            var creds = new SigningCredentials(securitykey, SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-            issuer: _config["ApiSettings:issuer"],
-            audience: _config["ApiSettings:audience"],
-            claims: userClaims,
-            expires: DateTime.UtcNow.AddDays(20),
-            signingCredentials: creds
-        );
-            var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-
-            var protectedToken = _protection.Protect(tokenString);
-
-            Console.WriteLine("Token generated successfully.");
-
-            return protectedToken;
+            await _unitOfWork.CompleteAsync();
+            return Result<AuthTokens>.Ok( new AuthTokens
+            {
+                AccessToken = AccessToken,
+                RefreshToken = RefreshToken,
+                RefreshTokenExpiresAt = expiresAt
+            }
+                );  
         }
+
+
+        public async Task<Result<string>> RefreshAsync (string refreshToken)
+        {
+            var tokenHash = _tokenService.HashToken(refreshToken);
+
+            var storedToken = await _unitOfWork.RefreshTokenRepository.GetOne(
+                filter: t => t.TokenHash == tokenHash,
+                includes: ["User"]
+                );
+
+            if( storedToken == null || !storedToken.IsActive )
+            {
+                return new Result<string>
+                {
+                    Success = false,
+                    Message = "Invalid or expired refresh token",
+                };
+            }
+            var AccessToken = await _tokenService.GenerateJWT(storedToken.User);
+            return  Result<string>.Ok(AccessToken);
+        }
+
+        public async Task<Result<bool>> LogoutAsync(string refreshToken)
+        {
+            var tokenHash = _tokenService.HashToken(refreshToken);
+            var storedToken = await _unitOfWork.RefreshTokenRepository.GetOne(
+                filter: t => t.TokenHash == tokenHash,
+                includes: ["User"]
+                );
+            if (storedToken == null || !storedToken.IsActive)
+            {
+                return Result<bool>.Ok(true);
+            }
+
+            storedToken.RevokedAt = DateTime.UtcNow;
+            await _unitOfWork.CompleteAsync();
+            return Result<bool>.Ok(true);
+        }
+
+       
     }
 }

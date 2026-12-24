@@ -10,5 +10,8 @@ namespace KASHOP.BLL.Services.Interfaces
     public interface ITokenService
     {
         Task<string> GenerateJWT(ApplicationUser user);
+        string GenerateRefreshToken();
+        string HashToken(string token);
+
     }
 }

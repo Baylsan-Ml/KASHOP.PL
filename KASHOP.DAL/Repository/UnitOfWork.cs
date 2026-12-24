@@ -14,6 +14,8 @@ namespace KASHOP.DAL.Repository
         private IProductRepository? _productRepository;
         private ICartRepository? _cartRepository;
         private IOrderRepository? _orderRepository;
+        private IRefreshTokenRepository? _refreshTokenRepository;
+        
         public ICategoryRepository CategoryRepository { 
             get {
                 if(_categoryRepository is null)
@@ -56,6 +58,17 @@ namespace KASHOP.DAL.Repository
             }
         }
 
+        public IRefreshTokenRepository RefreshTokenRepository {
+            get
+            {
+                if (_refreshTokenRepository is null)
+                {
+                    _refreshTokenRepository = new RefreshTokenRepository(_context);
+                }
+                return _refreshTokenRepository;
+            }
+        }
+
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
@@ -69,6 +82,11 @@ namespace KASHOP.DAL.Repository
         public async ValueTask DisposeAsync()
         {
             await _context.DisposeAsync();
+        }
+
+        public Task<int> CompleteAsync(CancellationToken cancellationToken = default)
+        {
+            throw new NotImplementedException();
         }
     }
 }
