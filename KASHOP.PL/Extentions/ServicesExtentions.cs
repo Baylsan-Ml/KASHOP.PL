@@ -1,5 +1,7 @@
 ﻿using KASHOP.BLL.Common;
 using KASHOP.BLL.Services;
+using KASHOP.BLL.Services.Classes;
+using KASHOP.BLL.Services.Interfaces;
 using KASHOP.DAL.Repository;
 using KASHOP.PL.Utils;
 

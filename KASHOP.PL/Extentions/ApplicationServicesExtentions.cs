@@ -8,6 +8,7 @@ using CheckoutService = KASHOP.BLL.Services.Classes.CheckoutService;
 using FileService = KASHOP.BLL.Services.Classes.FileService;
 using ProductService = KASHOP.BLL.Services.Classes.ProductService;
 using OrderService = KASHOP.BLL.Services.Classes.OrderService;
+using TokenService = KASHOP.BLL.Services.Classes.TokenService;
 
 
 namespace KASHOP.PL.Extentions
@@ -25,6 +26,7 @@ namespace KASHOP.PL.Extentions
             Services.AddScoped<IOrderService, OrderService>();
             Services.AddScoped<IFileService, FileService>();
             Services.AddScoped<IAuthenticationService, AuthenticationService>();
+            Services.AddScoped<ITokenService, TokenService>();
             Services.AddScoped<IISeedData, RoleSeedData>();
             Services.AddScoped<IISeedData, UserSeedData>();
             Services.AddTransient<IEmailSender, EmailSender>();

@@ -7,17 +7,19 @@ namespace KASHOP.PL.Utils
     {
 
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IConfiguration _configuration;
 
-        public UserSeedData(UserManager<ApplicationUser> userManager)
+        public UserSeedData(UserManager<ApplicationUser> userManager, IConfiguration configuration)
         {
             _userManager = userManager;
+            _configuration = configuration;
         }
 
         public async Task DataSeed()
         {
-            await CreateUserAsync("superadmin@kashop.com", "superadmin","super admin", "Super@1122", "SuperAdmin");
-            await CreateUserAsync("admin@kashop.com", "admin", "admin", "Admin@1122", "Admin");
-            await CreateUserAsync("user@kashop.com", "user", "regular user", "User@1122", "User");
+            await CreateUserAsync("superadmin@kashop.com", "superadmin","super admin", _configuration["SeedUser:SuperAdminPassword"], "SuperAdmin");
+            await CreateUserAsync("admin@kashop.com", "admin", "admin", _configuration["SeedUser:AdminPassword"], "Admin");
+            await CreateUserAsync("user@kashop.com", "user", "regular user", _configuration["SeedUser:UserPassword"], "User");
         }
 
 
@@ -35,8 +37,18 @@ namespace KASHOP.PL.Utils
                 EmailConfirmed = true
             };
 
-            var result = await _userManager.CreateAsync(user, password);
-            await _userManager.AddToRoleAsync(user, role);
+
+            var createResult = await _userManager.CreateAsync(user, password);
+            if (!createResult.Succeeded) throw new InvalidOperationException($"Failed to seed user {email} : {GetErrors(createResult)}");
+
+            var roleResult = await _userManager.AddToRoleAsync(user, role);
+            if(!roleResult.Succeeded) throw new InvalidOperationException($"Failed to seed Role {role} to {email} : {GetErrors(roleResult)} ");
+
+        }
+
+        private static string GetErrors(IdentityResult result) 
+        {
+            return string.Join(",", result.Errors.Select(e => e.Description));
             
         }
     }
