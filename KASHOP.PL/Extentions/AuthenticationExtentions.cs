@@ -69,5 +69,7 @@ namespace KASHOP.PL.Extentions
 
             return Services;
         }
+
+
     }
 }

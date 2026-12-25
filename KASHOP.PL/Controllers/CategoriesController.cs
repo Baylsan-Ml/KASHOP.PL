@@ -1,9 +1,11 @@
-﻿using KASHOP.BLL.Services.Interfaces;
+﻿using KASHOP.BLL.Common;
+using KASHOP.BLL.Services.Interfaces;
 using KASHOP.DAL;
 using KASHOP.DAL.Data;
 using KASHOP.DAL.DTO;
 using KASHOP.DAL.Models;
 using KASHOP.DAL.Repository;
+using KASHOP.PL.Autherization;
 using KASHOP.PL.Resources;
 using Mapster;
 using Microsoft.AspNetCore.Authorization;
@@ -17,7 +19,7 @@ namespace KASHOP.PL.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    [Authorize(Policy = AppPolicies.AdminOnly)]
     public class CategoriesController : ControllerBase
     {
         private readonly IStringLocalizer<SharedResources> _localizer;
