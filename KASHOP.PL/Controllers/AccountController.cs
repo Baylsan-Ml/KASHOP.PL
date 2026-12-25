@@ -80,7 +80,7 @@ namespace KASHOP.PL.Controllers
                 HttpOnly = true,
                 Secure = true,
                 SameSite = SameSiteMode.Strict,
-                Path = "/api/auth"
+                Path = "/api/Account"
             };
             Response.Cookies.Delete(RefreshTokenCookies, cookiesOptions);
         }
@@ -92,7 +92,7 @@ namespace KASHOP.PL.Controllers
                 Secure = true,
                 SameSite = SameSiteMode.Strict,
                 Expires = expiresAt,
-                Path = "/api/auth"
+                Path = "/api/Account"
             };
             Response.Cookies.Append(RefreshTokenCookies, refreshToken, cookiesOptions);
         }
