@@ -30,6 +30,7 @@ namespace KASHOP.PL.Extentions
             Services.AddScoped<IISeedData, RoleSeedData>();
             Services.AddScoped<IISeedData, UserSeedData>();
             Services.AddTransient<IEmailSender, EmailSender>();
+            Services.AddTransient<IUserManagementService, UserManagementService>();
             Services.AddHttpContextAccessor();
 
             Services.Configure<StripeSettings>(Configuration.GetSection("Stripe"));
