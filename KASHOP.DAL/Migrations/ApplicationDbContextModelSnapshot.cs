@@ -30,6 +30,12 @@ namespace KASHOP.DAL.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<string>("BlockReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("BlockUntil")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("City")
                         .HasColumnType("nvarchar(max)");
 

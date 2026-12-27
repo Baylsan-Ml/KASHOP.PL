@@ -28,10 +28,11 @@ namespace KASHOP.BLL.Services.Classes
         private readonly IDataProtector _protection;
         private readonly ITokenService _tokenService;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly SignInManager<ApplicationUser> _signInManager;
 
         public AuthenticationService(UserManager<ApplicationUser> userManager, IEmailSender emailSender,
             IConfiguration config, IDataProtectionProvider protectionProvider, ITokenService tokenService,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork, SignInManager<ApplicationUser> signInManager)
         {
             _userManager = userManager;
             _emailSender = emailSender;
@@ -39,9 +40,8 @@ namespace KASHOP.BLL.Services.Classes
             _protection = protectionProvider.CreateProtector("KAShop.Security");
             _tokenService = tokenService;
             _unitOfWork = unitOfWork;
+            _signInManager = signInManager;
         }
-
-        
 
         public async Task<Result<bool>> RegisterAsync(RegisterRequest request)
         { 
@@ -117,17 +117,43 @@ namespace KASHOP.BLL.Services.Classes
                         Message = "Email not confirmed",
                     };
                 }
-                var result = await _userManager.CheckPasswordAsync(user, request.Password);
-                if (!result)
+                
+                //var result = await _userManager.CheckPasswordAsync(user, request.Password);
+                //if (!result)
+                //{
+                //    return new Result<AuthTokens>
+                //    {
+                //        Success = false,
+                //        Message = "Invalid Password",
+                //        Data = null
+                //    };
+                //}
+
+            //Check if the user is locked out
+            var signInResult = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+            if (signInResult.IsLockedOut) return new Result<AuthTokens>
+                {
+                    Success = false,
+                    Message = "User is locked out",
+                    Data = null
+                };
+            if (!signInResult.Succeeded)
+            {
+                return Result<AuthTokens>.Fail("Invalid Password");
+            }
+
+            ////////////////////////
+            if (user.BlockUntil.HasValue && user.BlockUntil > DateTimeOffset.UtcNow)
                 {
                     return new Result<AuthTokens>
                     {
                         Success = false,
-                        Message = "Invalid Password",
+                        Message = "User is locked out",
                         Data = null
                     };
                 }
-
+                //////////////////////
+                
             var AccessToken = await _tokenService.GenerateJWT(user);
             var RefreshToken = _tokenService.GenerateRefreshToken();
             var expiresAt = DateTime.UtcNow.AddDays(int.Parse(_config["ApiSettings: RefreshTokenDays"]));
@@ -149,7 +175,6 @@ namespace KASHOP.BLL.Services.Classes
                 );  
         }
 
-
         public async Task<Result<string>> RefreshAsync (string refreshToken)
         {
             var tokenHash = _tokenService.HashToken(refreshToken);
@@ -166,6 +191,11 @@ namespace KASHOP.BLL.Services.Classes
                     Success = false,
                     Message = "Invalid or expired refresh token",
                 };
+            }
+            // Check if the user is locked out
+            if (await _userManager.IsLockedOutAsync(storedToken.User))
+            {
+                return Result<string>.Fail("User is locked out");
             }
             var AccessToken = await _tokenService.GenerateJWT(storedToken.User);
             return  Result<string>.Ok(AccessToken);

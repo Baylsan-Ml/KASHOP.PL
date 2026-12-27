@@ -19,5 +19,7 @@ namespace KASHOP.DAL.DTO
         public string? Street { get; set; }
         public DateTimeOffset? LockoutEnd { get; set; }
         public int? AccessFailedCount { get; set; }
+        public DateTimeOffset? BlockUtil { get; set; }
+        public string? BlockReason { get; set; }
     }
 }
