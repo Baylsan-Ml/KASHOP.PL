@@ -20,13 +20,17 @@ namespace KASHOP.BLL.Services.Classes
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<UserManagementService> _logger;
+        private readonly RoleManager<IdentityRole> _roleManager;
+
 
         public UserManagementService(UserManager<ApplicationUser> userManager, IUnitOfWork unitOfWork,
-            ILogger<UserManagementService> logger)
+            ILogger<UserManagementService> logger, RoleManager<IdentityRole> roleManager)
         {
             _userManager = userManager;
             _unitOfWork = unitOfWork;
             _logger = logger;
+            _roleManager = roleManager;
+            
         }
         public async Task<List<UserResponse>> GetUsersAsync(CancellationToken cancellationToken = default)
         {
@@ -44,12 +48,6 @@ namespace KASHOP.BLL.Services.Classes
             }
 
             return response;
-        }
-
-        private static bool IsBlocked(ApplicationUser user)
-        {
-            return user.BlockUntil.HasValue
-                && user.BlockUntil > DateTimeOffset.UtcNow;
         }
 
         public async Task<Result<bool>> BlockUserAsync(string userId, BlockUserRequest request, string currentUserId)
@@ -88,18 +86,6 @@ namespace KASHOP.BLL.Services.Classes
             return Result<bool>.Ok(true, "User blocked successfully.");
         }
 
-        private async Task RevokRefreshTokenAsync(string userId)
-        {
-            var ActiveTokens = await _unitOfWork.RefreshTokenRepository.GetAllAsync(
-               filter: t => t.UserId == userId && t.IsActive 
-                );
-            foreach (var token in ActiveTokens)
-            {
-                token.RevokedAt = DateTime.UtcNow;
-            }
-            await _unitOfWork.CompleteAsync();
-        }
-
         public async Task<Result<bool>> UnBlockUserAsync(string userId, string currentUserId)
         {
             var user = await _userManager.FindByIdAsync(userId);
@@ -125,6 +111,47 @@ namespace KASHOP.BLL.Services.Classes
             await _userManager.UpdateAsync(user);
 
             return Result<bool>.Ok(true, "User unblocked successfully.");
+        }
+
+        public async Task<Result<bool>> ChangeUserRoleAsync(string userId, string currentUserId, ChangeRoleRequest request)
+        {
+            if(userId == currentUserId)
+                return Result<bool>.Fail("You cannot change your own role..");
+
+            var role = await _roleManager.FindByNameAsync(request.Role);
+            if(role is null)
+                return Result<bool>.Fail($"Role {request.Role} does not exist..");
+
+            var newRole = role.Name;
+            var user = await _userManager.FindByIdAsync(userId);
+            var currentRoles = await _userManager.GetRolesAsync(user);
+
+            if(currentRoles.Count ==1 && currentRoles[0] == newRole)
+                return Result<bool>.Ok(true, "User already has the specified role..");
+
+            await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            await _userManager.AddToRoleAsync(user, newRole);
+            await RevokRefreshTokenAsync(userId);
+
+            return Result<bool>.Ok(true, "Role changed successfully.");
+        }
+        //helper methods
+        private async Task RevokRefreshTokenAsync(string userId)
+        {
+            var ActiveTokens = await _unitOfWork.RefreshTokenRepository.GetAllAsync(
+               filter: t => t.UserId == userId && t.IsActive
+                );
+            foreach (var token in ActiveTokens)
+            {
+                token.RevokedAt = DateTime.UtcNow;
+            }
+            await _unitOfWork.CompleteAsync();
+        }
+
+        private static bool IsBlocked(ApplicationUser user)
+        {
+            return user.BlockUntil.HasValue
+                && user.BlockUntil > DateTimeOffset.UtcNow;
         }
     }
 }
