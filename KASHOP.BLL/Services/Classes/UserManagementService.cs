@@ -32,6 +32,7 @@ namespace KASHOP.BLL.Services.Classes
             _roleManager = roleManager;
             
         }
+        //=======================Get Users===========================
         public async Task<List<UserResponse>> GetUsersAsync(CancellationToken cancellationToken = default)
         {
             var users = await _userManager.Users.AsNoTracking().ToListAsync(cancellationToken);
@@ -49,7 +50,7 @@ namespace KASHOP.BLL.Services.Classes
 
             return response;
         }
-
+        //=======================Block User===========================
         public async Task<Result<bool>> BlockUserAsync(string userId, BlockUserRequest request, string currentUserId)
         {
             if (userId == currentUserId) 
@@ -85,7 +86,7 @@ namespace KASHOP.BLL.Services.Classes
 
             return Result<bool>.Ok(true, "User blocked successfully.");
         }
-
+        //=======================Unblock User===========================
         public async Task<Result<bool>> UnBlockUserAsync(string userId, string currentUserId)
         {
             var user = await _userManager.FindByIdAsync(userId);
@@ -112,7 +113,7 @@ namespace KASHOP.BLL.Services.Classes
 
             return Result<bool>.Ok(true, "User unblocked successfully.");
         }
-
+        //=======================Change User Role===========================
         public async Task<Result<bool>> ChangeUserRoleAsync(string userId, string currentUserId, ChangeRoleRequest request)
         {
             if(userId == currentUserId)
@@ -135,7 +136,8 @@ namespace KASHOP.BLL.Services.Classes
 
             return Result<bool>.Ok(true, "Role changed successfully.");
         }
-        //helper methods
+
+        //=======================Private Helper Methods===========================
         private async Task RevokRefreshTokenAsync(string userId)
         {
             var ActiveTokens = await _unitOfWork.RefreshTokenRepository.GetAllAsync(

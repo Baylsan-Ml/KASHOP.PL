@@ -5,6 +5,7 @@ using KASHOP.DAL.Repository;
 using Mapster;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Stripe.Checkout;
 using System;
 using System.Collections.Generic;
@@ -19,13 +20,17 @@ namespace KASHOP.BLL.Services.Classes
         private readonly IUnitOfWork _unitOfWork;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly ILogger<CheckoutService> _logger;
 
-        public CheckoutService(IUnitOfWork unitOfWork, UserManager<ApplicationUser> userManager, IHttpContextAccessor httpContextAccessor)
+        public CheckoutService(IUnitOfWork unitOfWork, UserManager<ApplicationUser> userManager,
+            IHttpContextAccessor httpContextAccessor, ILogger<CheckoutService> logger)
         {
             _unitOfWork = unitOfWork;
             _userManager = userManager;
             _httpContextAccessor = httpContextAccessor;
+            _logger = logger;
         }
+        //=======================Checkout===========================
         public async Task<Result<OrderResponse>> Checkout(string userId, CheckoutRequest request)
         {
             var cartItems = await _unitOfWork.CartRepository.GetAllAsync(
@@ -83,12 +88,13 @@ namespace KASHOP.BLL.Services.Classes
                 totalAmount += orderItem.PriceAtPurchase * orderItem.Count;
             }
             order.TotalAmount = totalAmount;
+
             return request.PaymentMethod == DAL.Enums.PaymentMethodEnum.Cash ?
                 await PlaceCashOrderAsync(order, cartItems)
                 :
                 await PlaceVisaOrderAsync(order, cartItems);
         }
-
+        //=======================Handle Payment Success===========================
         public async Task<Result<OrderResponse>> HandleSuccess(string sessionId)
         {
             var order = await _unitOfWork.OrderRepository.GetOne(
@@ -135,9 +141,14 @@ namespace KASHOP.BLL.Services.Classes
                 _unitOfWork.CartRepository.Delete(item);
             }
             await _unitOfWork.CompleteAsync();
-            
+
+            _logger.LogInformation("Order {OrderId} for user {UserId} has been marked as paid.", order.Id, order.UserId);
+
             return Result<OrderResponse>.Ok(order.Adapt<OrderResponse>(), "Order payment successful");
         }
+
+
+        //=======================Helper Methods===========================
         private async Task<Result<OrderResponse>> PlaceVisaOrderAsync(Order order, List<CartItem> cartItems)
         {
             var request = _httpContextAccessor.HttpContext.Request;
@@ -176,7 +187,6 @@ namespace KASHOP.BLL.Services.Classes
 
             return Result<OrderResponse>.Ok(response, "Redirecting to payment page...");
         }
-
         private async Task<Result<OrderResponse>> PlaceCashOrderAsync(Order order, List<CartItem> cartItems)
         {
           foreach(var item in cartItems)

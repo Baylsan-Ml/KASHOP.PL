@@ -3,6 +3,7 @@ using KASHOP.DAL.DTO;
 using KASHOP.DAL.Models;
 using KASHOP.DAL.Repository;
 using Mapster;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -16,12 +17,14 @@ namespace KASHOP.BLL.Services.Classes
     public class CategoryService : ICategoryService
     {
         private readonly IUnitOfWork _unitOfWork;
-        public CategoryService(IUnitOfWork unitOfWork) {
+        private readonly ILogger<CategoryService> _logger; 
+        public CategoryService(IUnitOfWork unitOfWork, ILogger<CategoryService> logger) {
 
             _unitOfWork = unitOfWork;
+            _logger = logger;
         }
-
-         public async Task<Result<CategoryResponse>> CreateCategoryAsync(CategoryRequest request)
+        //=======================Create Category===========================
+        public async Task<Result<CategoryResponse>> CreateCategoryAsync(CategoryRequest request)
         {
                 var category = request.Adapt<Category>();
                 await _unitOfWork.CategoryRepository.CreateAsync(category);
@@ -32,7 +35,7 @@ namespace KASHOP.BLL.Services.Classes
                     Message = "Success",
                 };
         }
-
+        //=======================Get All Categories===========================
         public async Task<Result<List<CategoryResponse>>> GetAllCategoriesAsync()
         {
 
@@ -46,6 +49,7 @@ namespace KASHOP.BLL.Services.Classes
                     Data = categories.Adapt<List<CategoryResponse>>()
                 };
         }
+        //=======================Get Category By Id===========================
         public async Task<Result<CategoryResponse>> GetCategory(Expression<Func<Category, bool>> filter)
         {
                 var category = await _unitOfWork.CategoryRepository.GetOne(filter, new string[] { nameof(Category.Translations) });
@@ -64,12 +68,14 @@ namespace KASHOP.BLL.Services.Classes
                     Data = category.Adapt<CategoryResponse>()
                 };
         }
+        //=======================Update Category===========================
         public async Task<Result<CategoryResponse>> UpdateCategoryAsync(int id, CategoryRequest request)
         {
                 var category = request.Adapt<Category>();
                 category.Id = id;
                 var updatedCategory = await _unitOfWork.CategoryRepository.UpdateAsync(category);
-                return new Result<CategoryResponse>()
+            _logger.LogInformation("Category {CategoryId} has been updated.", updatedCategory.Id);
+            return new Result<CategoryResponse>()
                 {
                     Success = true,
                     Message = "Success",
@@ -77,6 +83,7 @@ namespace KASHOP.BLL.Services.Classes
                 };
            
         }
+        //=======================Delete Category===========================
         public async Task<Result<bool>> DeleteCategoryAsync(int id)
         {
             
@@ -93,7 +100,8 @@ namespace KASHOP.BLL.Services.Classes
                 }
                  _unitOfWork.CategoryRepository.Delete(category);
                   var affectedRows = await _unitOfWork.CompleteAsync();
-                return new Result<bool>
+            _logger.LogInformation("Category {CategoryId} has been deleted.", category.Id);
+            return new Result<bool>
                 {
                     Success = affectedRows > 0,
                     Message = affectedRows > 0 ? "Success": "Failed to Delete Category",

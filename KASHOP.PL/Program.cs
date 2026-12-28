@@ -1,6 +1,7 @@
 using KASHOP.BLL.Mapping;
 using KASHOP.PL.Extentions;
 using Microsoft.Extensions.Options;
+using Serilog;
 using System.Text.Json.Serialization;
 
 
@@ -18,10 +19,15 @@ namespace KASHOP.PL
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
-
+            //serilog configuration
+            builder.Host.UseSerilog((context, configuration) =>
+            {
+                configuration.ReadFrom.Configuration(context.Configuration);
+            });
             
 
             var app = builder.Build();
+            app.UseSerilogRequestLogging();
             app.UseExceptionHandler();
             app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
 

@@ -28,6 +28,7 @@ namespace KASHOP.BLL.Services.Classes
             );
             _cloudinary = new Cloudinary(Account);
         }
+        //=======================Upload File===========================
         public async Task<Result<FileUploadResult>> UploadAsync(IFormFile file)
         {
 
@@ -68,7 +69,7 @@ namespace KASHOP.BLL.Services.Classes
                    
             }
         }
-
+        //=======================Delete File===========================
         public async Task<Result<bool>> Delete(string publicId)
         {
             var deletionParams = new DeletionParams(publicId);

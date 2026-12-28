@@ -27,6 +27,7 @@ namespace KASHOP.BLL.Services.Classes
             _config = config;
             _protection = protectionProvider.CreateProtector("KAShop.Security");
         }
+        //=======================Generate JWT===========================
         public async Task<string> GenerateJWT(ApplicationUser user)
         {
             var roles = await _userManager.GetRolesAsync(user);
@@ -57,8 +58,7 @@ namespace KASHOP.BLL.Services.Classes
 
             return protectedToken;
         }
-
-        //Generating refresh tokens 
+        //=======================Generating Refresh Tokens===========================
         public string GenerateRefreshToken()
         {
             var random = new Random();
@@ -66,8 +66,7 @@ namespace KASHOP.BLL.Services.Classes
 
             return Convert.ToBase64String(randomByes);
         }
-
-        //hashing the refresh tokens and storing in database
+        //=======================Hashing Refresh Tokens===========================
         public string HashToken(string token)
         {
             //converting the token string into bytes

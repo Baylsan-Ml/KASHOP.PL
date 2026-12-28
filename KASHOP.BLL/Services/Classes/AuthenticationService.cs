@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Collections.Generic;
@@ -29,10 +30,11 @@ namespace KASHOP.BLL.Services.Classes
         private readonly ITokenService _tokenService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly ILogger<AuthenticationService> _logger;
 
         public AuthenticationService(UserManager<ApplicationUser> userManager, IEmailSender emailSender,
             IConfiguration config, IDataProtectionProvider protectionProvider, ITokenService tokenService,
-            IUnitOfWork unitOfWork, SignInManager<ApplicationUser> signInManager)
+            IUnitOfWork unitOfWork, SignInManager<ApplicationUser> signInManager, ILogger<AuthenticationService> logger)
         {
             _userManager = userManager;
             _emailSender = emailSender;
@@ -41,8 +43,10 @@ namespace KASHOP.BLL.Services.Classes
             _tokenService = tokenService;
             _unitOfWork = unitOfWork;
             _signInManager = signInManager;
+            _logger = logger;
         }
 
+        //=======================Register===========================
         public async Task<Result<bool>> RegisterAsync(RegisterRequest request)
         { 
                 var user = request.Adapt<ApplicationUser>();
@@ -68,13 +72,16 @@ namespace KASHOP.BLL.Services.Classes
                     "<p>Please click the link below to confirm your email:</p>" +
                     $"<a href='{emailURL}'>Confirm Email</a>");
 
-                return new Result<bool>
+                _logger.LogInformation("User {UserId} registered successfully. Confirmation email sent to {Email}.",
+                    user.Id, user.Email);
+            return new Result<bool>
                 {
                     Success = true,
                     Message = "Register Successded",
                     Data = true,
                 };
         }
+        //=======================Confirm Email===========================
         public async Task<Result<bool>> ConfirnmEmail(ConfirmEmailRequest request)
         {
                 var user = await _userManager.FindByIdAsync(request.UserId);
@@ -89,15 +96,17 @@ namespace KASHOP.BLL.Services.Classes
                 }
                 request.Token= Uri.UnescapeDataString(request.Token);
                 var result = await _userManager.ConfirmEmailAsync(user, request.Token);
-
-                return new Result<bool>
+                
+                _logger.LogInformation("Email confirmation for user {UserId} was {Result}.", 
+                    user.Id, result.Succeeded ? "successful" : "unsuccessful");
+            return new Result<bool>
                 {
                     Success = result.Succeeded,
                     Message = result.Succeeded? "Success" : "Failed To Confirm Email",
                     Data = result.Succeeded
                 }; 
         }
-
+        //=======================Login===========================
         public async Task<Result<AuthTokens>> LoginAsync(LoginRequest request)
         {
                 var user = await _userManager.FindByEmailAsync(request.Email);
@@ -174,7 +183,7 @@ namespace KASHOP.BLL.Services.Classes
             }
                 );  
         }
-
+        //=======================Refresh Token===========================
         public async Task<Result<string>> RefreshAsync (string refreshToken)
         {
             var tokenHash = _tokenService.HashToken(refreshToken);
@@ -200,7 +209,7 @@ namespace KASHOP.BLL.Services.Classes
             var AccessToken = await _tokenService.GenerateJWT(storedToken.User);
             return  Result<string>.Ok(AccessToken);
         }
-
+        //=======================Logout===========================
         public async Task<Result<bool>> LogoutAsync(string refreshToken)
         {
             var tokenHash = _tokenService.HashToken(refreshToken);

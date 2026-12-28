@@ -20,6 +20,7 @@ namespace KASHOP.BLL.Services.Classes
         {
             _unitOfWork = unitOfWork;
         }
+        //=======================Add To Cart===========================
         public async Task<Result<bool>> AddToCart(string userId, CartItemRequest request)
         {
             var product = await _unitOfWork.ProductRepository.GetOne(p => p.Id == request.ProductId);
@@ -53,6 +54,7 @@ namespace KASHOP.BLL.Services.Classes
             return Result<bool>.Ok(true);
         }
 
+        //=======================Get Cart===========================
         public async Task<Result<List<CartItemResponse>>> GetCart(string userId)
         {
             var userCartItem = await _unitOfWork.CartRepository.GetAllAsync(
@@ -65,6 +67,7 @@ namespace KASHOP.BLL.Services.Classes
             return Result<List<CartItemResponse>>.Ok(response);
         }
 
+        //=======================Remove From Cart===========================
         public async Task<Result<bool>> RemoveFromCart(string userId, int productId)
         {
             var cartItem = await _unitOfWork.CartRepository.GetOne(
@@ -78,6 +81,7 @@ namespace KASHOP.BLL.Services.Classes
             return affectedRows > 0 ? Result<bool>.Ok(true, "Item removed from cart successfully") : Result<bool>.Fail("Failed to remove item from cart");
         }
 
+        //=======================Update Cart Item===========================
         public async Task<Result<bool>> UpdateCartItem(string userId, int productId, int count)
         {
             if(count < 0)
@@ -97,6 +101,7 @@ namespace KASHOP.BLL.Services.Classes
             return affectedRows > 0 ? Result<bool>.Ok(true, "Item updated in cart successfully") : Result<bool>.Fail("Failed to update item in cart");
         }
 
+        //=======================Clear Cart===========================
         public async Task<Result<bool>> ClearCart(string userId)
         {
             var cartItems = await _unitOfWork.CartRepository.GetAllAsync(c => c.UserId == userId);

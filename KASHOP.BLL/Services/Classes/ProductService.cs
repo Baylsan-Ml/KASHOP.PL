@@ -5,6 +5,7 @@ using KASHOP.DAL.Models;
 using KASHOP.DAL.Repository;
 using Mapster;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -19,14 +20,17 @@ namespace KASHOP.BLL.Services.Classes
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IFileService _FileService;
+        private readonly ILogger<ProductService> _logger;
 
-        public ProductService(IUnitOfWork unitOfWork, IFileService FileService)
+        public ProductService(IUnitOfWork unitOfWork, IFileService FileService, ILogger<ProductService> logger)
         {
 
             _unitOfWork = unitOfWork;
             _FileService = FileService;
+            _logger = logger;
         }
 
+                           // =======================Create===========================
         public async Task<Result<ProductResponse>> CreateProductAsync(ProductRequest request)
         {
            
@@ -52,6 +56,8 @@ namespace KASHOP.BLL.Services.Classes
 
             return Result<ProductResponse>.Ok(product.Adapt<ProductResponse>());
         }
+
+                          // =======================Get All Prods===========================
         public async Task<Result<PaginationResponse<ProductResponse>>> GetAllProductsAsync(ProductQueryRequest request)
         {
                 var query =  _unitOfWork.ProductRepository.GetQueryable(null,
@@ -113,7 +119,7 @@ namespace KASHOP.BLL.Services.Classes
             };
 
         }
-
+                         // =======================Get Product Details===========================
         public async Task<Result<ProductResponse>> GetProductAsyns(Expression<Func<Product, bool>> filter)
         {
                 var product = await _unitOfWork.ProductRepository.GetOne(filter, new string[] { nameof(Product.Translations), nameof(Product.Category) });
@@ -122,22 +128,22 @@ namespace KASHOP.BLL.Services.Classes
 
                 return Result<ProductResponse>.Ok(product.Adapt<ProductResponse>(), "Success!");
         }
-
+                        // =======================Update Product===========================
         public async Task<Result<ProductResponse>> UpdateProductAsync(int id, ProductRequest request)
         {
                 var product = request.Adapt<Product>();
                 product.Id = id;
                 var UpdatedProduct = await _unitOfWork.ProductRepository.UpdateAsync(product);
-                return new Result<ProductResponse>
+
+            _logger.LogInformation("Product {ProductId} has been updated.", UpdatedProduct.Id);
+            return new Result<ProductResponse>
                 {
                     Success = true,
                     Message = "Product Updated Successfully!",
                     Data = UpdatedProduct.Adapt<ProductResponse>()
                 };
         }
-
-       
-
+                       // =======================Delete Product===========================
         public async Task<Result<bool>> DeleteProduct(int id)
         {
             var product = await _unitOfWork.ProductRepository.GetOne(p => p.Id == id);
@@ -150,6 +156,8 @@ namespace KASHOP.BLL.Services.Classes
             
             _unitOfWork.ProductRepository.Delete(product);
             var affectedRows = await _unitOfWork.CompleteAsync();
+
+            _logger.LogInformation("Product {ProductId} has been deleted.", product.Id);
             return affectedRows > 0? Result<bool>.Ok(true, "Product Deleted Successfully!") : Result<bool>.Fail("Failed to Delete Product");
 
         }

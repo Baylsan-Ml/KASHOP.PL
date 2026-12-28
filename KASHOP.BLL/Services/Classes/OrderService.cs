@@ -4,6 +4,7 @@ using KASHOP.DAL.Enums;
 using KASHOP.DAL.Models;
 using KASHOP.DAL.Repository;
 using Mapster;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,11 +16,13 @@ namespace KASHOP.BLL.Services.Classes
     public class OrderService : IOrderService
     {
         private readonly IUnitOfWork _unitOfWork;
-        public OrderService(IUnitOfWork unitOfWork)
+        private readonly ILogger<OrderService> _logger;
+        public OrderService(IUnitOfWork unitOfWork, ILogger<OrderService> logger)
         {
             _unitOfWork = unitOfWork;
+            _logger = logger;
         }
-
+        //=======================Get User Orders===========================
         public async Task<Result<List<OrderSummaryResponse>>> GetUserOrdersAsync(string userId)
         {
             var orders = await _unitOfWork.OrderRepository.GetAllAsync(
@@ -30,15 +33,14 @@ namespace KASHOP.BLL.Services.Classes
 
             return Result<List<OrderSummaryResponse>>.Ok(response);
         }
-
-
+        //=======================Get User Order Details===========================
         public async Task<Result<OrderDetailsResponse>> GetUserOrderDetailsAsync(int orderId, string userId)
         {
             var order = await _unitOfWork.OrderRepository.GetOne(
                 filter: o => o.Id == orderId && o.UserId == userId);
             return Result<OrderDetailsResponse>.Ok(order.Adapt<OrderDetailsResponse>());
         }
-
+        //=======================Get Order Details===========================
         public Task<Result<List<OrderSummaryResponse>>> GetAllOrdersAsync(OrderStatusEnum? status)
         {
             var orders = _unitOfWork.OrderRepository.GetAllAsync(
@@ -48,7 +50,7 @@ namespace KASHOP.BLL.Services.Classes
 
             return Task.FromResult(Result<List<OrderSummaryResponse>>.Ok(response));
         }
-
+        //=======================Change Status===========================
         public async Task<Result<OrderDetailsResponse>> ChangeStatusAsync(int orderId ,OrderStatusEnum newStatus)
         {
             var order = await _unitOfWork.OrderRepository.GetOne(
@@ -95,6 +97,7 @@ namespace KASHOP.BLL.Services.Classes
             }
 
             await _unitOfWork.CompleteAsync();
+            _logger.LogInformation("Order {OrderId} status changed to {NewStatus}.", order.Id, newStatus);
             return Result<OrderDetailsResponse>.Ok(order.Adapt<OrderDetailsResponse>());
 
         }
