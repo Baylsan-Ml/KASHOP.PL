@@ -62,7 +62,29 @@ namespace KASHOP.DAL.Data
                 .HasForeignKey(p => p.UpdatedById)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            
+            // Decimal Precision Configuration
+
+            builder.Entity<Order>()
+                .Property(o => o.AmountPaid)
+                .HasPrecision(18, 2);
+
+            builder.Entity<Order>()
+                .Property(o => o.TotalAmount)
+                .HasPrecision(18, 2);
+
+            builder.Entity<OrderItem>()
+                .Property(o => o.PriceAtPurchase)
+                .HasPrecision(18, 2);
+
+            builder.Entity<Product>()
+                .Property(p => p.Discount)
+                .HasPrecision(18, 2);
+
+            builder.Entity<Product>()
+                .Property(p => p.Price)
+                .HasPrecision(18, 2);
+
+
 
             //builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
         }
